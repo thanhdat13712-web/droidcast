@@ -1,0 +1,107 @@
+toggle_keys = [
+    "F1",
+    "RCtrl",
+]
+
+[mouse_look]
+anchor_nx = 0.6567013
+anchor_ny = 0.48637605
+bound_radius_nx = 0.1193946
+bound_radius_ny = 0.20894043
+sensitivity_x = 1.25
+sensitivity_y = 1.45
+reset_delay_us = 2500
+anchor_jitter_px = 2
+
+[joystick]
+center_nx = 0.15532802
+center_ny = 0.7304633
+radius_nx = 0.09724055
+radius_ny = 0.17017096
+sprint_multiplier = 1.35
+
+[mouse_buttons]
+fire_drag = true
+fire_sensitivity_x = 0.875
+fire_sensitivity_y = 1.45
+fire_smoothing = 0.35
+
+[mouse_buttons.left_fire]
+nx = 0.7169099
+ny = 0.7650136
+
+[mouse_buttons.right_scope]
+nx = 0.3286652
+ny = 0.40857968
+
+[[key_bindings]]
+key = "Space"
+label = "Jump"
+nx = 0.91613126
+ny = 0.54645777
+
+[[key_bindings]]
+key = "C"
+label = "Crouch"
+nx = 0.8593869
+ny = 0.86
+
+[[key_bindings]]
+key = "Z"
+label = "Prone"
+nx = 0.79
+ny = 0.88
+
+[[key_bindings]]
+key = "R"
+label = "Reload"
+nx = 0.7136358
+ny = 0.9089919
+
+[[key_bindings]]
+key = "1"
+label = "Weapon 1"
+nx = 0.8
+ny = 0.14
+
+[[key_bindings]]
+key = "2"
+label = "Weapon 2"
+nx = 0.86
+ny = 0.14
+
+[[key_bindings]]
+key = "3"
+label = "Weapon 3"
+nx = 0.92
+ny = 0.14
+
+[[key_bindings]]
+key = "4"
+label = "Medkit"
+nx = 0.26
+ny = 0.86
+
+[[key_bindings]]
+key = "G"
+label = "Grenade"
+nx = 0.33
+ny = 0.86
+
+[[key_bindings]]
+key = "F"
+label = "Loot/Interact"
+nx = 0.6997057
+ny = 0.5949863
+
+[[key_bindings]]
+key = "Tab"
+label = "Backpack"
+nx = 0.2571919
+ny = 0.30114442
+
+[[key_bindings]]
+key = "Q"
+label = "Q"
+nx = 0.17228693
+ny = 0.4332425
