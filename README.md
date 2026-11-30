@@ -27,12 +27,12 @@ Chạy lệnh sau trong terminal để tự động cài đặt thư viện hệ
 curl -fsSL https://raw.githubusercontent.com/thanhdat13712-web/droidcast/main/install.sh | bash
 ```
 
-> **Lưu ý sau khi cài đặt:**
-> - Nếu lệnh `droidcast` chưa được nhận diện trong terminal, hãy thêm `~/.local/bin` vào `PATH` (thêm vào `~/.bashrc` hoặc `~/.zshrc` rồi mở lại terminal):
->   ```bash
->   export PATH="$HOME/.local/bin:$PATH"
->   ```
-> - Để cập nhật lên phiên bản mới nhất sau này, bạn chỉ cần chạy lại chính lệnh cài đặt ở trên (`install.sh` sẽ tự động `git pull --ff-only` và biên dịch lại).
+> **Cập nhật & bảo toàn HUD tùy chỉnh:** Chạy lại đúng lệnh trên bất cứ lúc nào để cập nhật `droidcast` lên phiên bản mới nhất — `install.sh` sẽ tự động sao lưu và giữ nguyên toàn bộ vị trí nút HUD bạn đã chỉnh trong `profiles/free_fire.toml` (kèm bản sao lưu `profiles/free_fire.toml.bak`).
+>
+> **Lưu ý về `PATH`:** Nếu lệnh `droidcast` chưa được nhận diện trong terminal, hãy thêm `~/.local/bin` vào `PATH` (thêm vào `~/.bashrc` hoặc `~/.zshrc` rồi mở lại terminal):
+> ```bash
+> export PATH="$HOME/.local/bin:$PATH"
+> ```
 
 ---
 

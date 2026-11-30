@@ -71,7 +71,37 @@ fi
 echo "==> Fetching droidcast source into $INSTALL_DIR..."
 mkdir -p "$(dirname "$INSTALL_DIR")"
 if [ -d "$INSTALL_DIR/.git" ]; then
-    git -C "$INSTALL_DIR" pull --ff-only
+    if ! git -C "$INSTALL_DIR" diff --quiet HEAD -- profiles/; then
+        echo "==> Local changes detected in profiles/; backing up custom HUD profiles..."
+        PROFILE_BACKUP_DIR="$(mktemp -d)"
+        for profile_file in "$INSTALL_DIR"/profiles/*.toml; do
+            [ -e "$profile_file" ] || continue
+            cp -p "$profile_file" "$PROFILE_BACKUP_DIR/"
+        done
+        if [ -f "$INSTALL_DIR/profiles/free_fire.toml" ]; then
+            cp -p "$INSTALL_DIR/profiles/free_fire.toml" "$INSTALL_DIR/profiles/free_fire.toml.bak"
+        fi
+
+        git -C "$INSTALL_DIR" checkout -- profiles/
+        if ! git -C "$INSTALL_DIR" pull --ff-only; then
+            for profile_file in "$PROFILE_BACKUP_DIR"/*.toml; do
+                [ -e "$profile_file" ] || continue
+                cp -p "$profile_file" "$INSTALL_DIR/profiles/"
+            done
+            rm -rf "$PROFILE_BACKUP_DIR"
+            echo "Error: git pull --ff-only failed; restored custom profiles in $INSTALL_DIR/profiles/." >&2
+            exit 1
+        fi
+
+        for profile_file in "$PROFILE_BACKUP_DIR"/*.toml; do
+            [ -e "$profile_file" ] || continue
+            cp -p "$profile_file" "$INSTALL_DIR/profiles/"
+        done
+        rm -rf "$PROFILE_BACKUP_DIR"
+        echo "==> Preserved custom HUD settings in $INSTALL_DIR/profiles/free_fire.toml (backup saved at $INSTALL_DIR/profiles/free_fire.toml.bak)."
+    else
+        git -C "$INSTALL_DIR" pull --ff-only
+    fi
 elif [ -e "$INSTALL_DIR" ]; then
     echo "Error: $INSTALL_DIR already exists and is not a git repository." >&2
     exit 1
