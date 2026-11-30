@@ -2,6 +2,8 @@
 
 Ứng dụng chiếu màn hình Android lên Linux qua USB với độ trễ cực thấp (`<20ms`) kết hợp bộ ánh xạ phím/chuột (**Keymapper**) chuyên dụng cho game FPS/TPS (tối ưu sẵn cho Free Fire), viết bằng **Rust**.
 
+Repository chính thức: [`https://github.com/thanhdat13712-web/droidcast`](https://github.com/thanhdat13712-web/droidcast)
+
 ---
 
 ## Giới thiệu & Tính năng nổi bật
@@ -17,23 +19,42 @@
 
 ---
 
+## Cài đặt nhanh 1 dòng (Fedora & Ubuntu / Debian)
+
+Chạy lệnh sau trong terminal để tự động cài đặt thư viện hệ thống (`adb`, `SDL2`, `FFmpeg`, `clang`, `rustup` nếu chưa có), clone mã nguồn vào `~/.local/share/droidcast`, biên dịch bản tối ưu `--release` và tạo lệnh chạy `droidcast` tại `~/.local/bin/droidcast`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/thanhdat13712-web/droidcast/main/install.sh | bash
+```
+
+> **Lưu ý sau khi cài đặt:**
+> - Nếu lệnh `droidcast` chưa được nhận diện trong terminal, hãy thêm `~/.local/bin` vào `PATH` (thêm vào `~/.bashrc` hoặc `~/.zshrc` rồi mở lại terminal):
+>   ```bash
+>   export PATH="$HOME/.local/bin:$PATH"
+>   ```
+> - Để cập nhật lên phiên bản mới nhất sau này, bạn chỉ cần chạy lại chính lệnh cài đặt ở trên (`install.sh` sẽ tự động `git pull --ff-only` và biên dịch lại).
+
+---
+
 ## Yêu cầu hệ thống
 
-- **Hệ điều hành:** Linux (khuyến nghị Fedora hoặc Ubuntu/Debian chạy Wayland; có hỗ trợ fallback sang X11).
-- **Rust toolchain:** Phiên bản **Rust >= 1.85** (dự án sử dụng **Rust Edition 2024**; khuyến nghị cài qua `rustup`).
+- **Hệ điều hành:** Linux (Fedora 41–45+ hoặc Ubuntu/Debian 22.04/24.04+, khuyến nghị Wayland; có hỗ trợ fallback sang X11).
+- **Rust toolchain:** Phiên bản **Rust >= 1.85** (dự án dùng **Rust Edition 2024**; khuyến nghị cài qua `rustup`).
 - **Thư viện hệ thống:** ADB (`android-tools` / `adb`), FFmpeg dev libraries (`libavcodec`, `libavformat`, `libavutil`, `libswscale`), SDL2 dev libraries, `clang` và `pkg-config`.
 - **Thiết bị Android:** Đã bật **USB Debugging** và sử dụng cáp USB truyền dữ liệu tốt.
 
 ---
 
-## Hướng dẫn cài đặt & biên dịch (Build from Source)
+## Biên dịch thủ công (Build from Source)
 
-### 1. Trên Fedora (41–45+)
+### 1. Cài đặt gói phụ thuộc
 
-Cài đặt các gói hệ thống cần thiết bằng `dnf`:
+**Trên Fedora (41–45+):**
 
 ```bash
 sudo dnf install -y \
+  git \
+  curl \
   android-tools \
   clang \
   pkgconf-pkg-config \
@@ -41,22 +62,15 @@ sudo dnf install -y \
   ffmpeg-free-devel
 ```
 
-> **Lưu ý trên Fedora:**
-> - Trên các bản Fedora mới dùng Wayland, `SDL2-devel` có thể được cung cấp bởi gói `sdl2-compat-devel` (tương thích hoàn toàn, `dnf install SDL2-devel` sẽ tự chọn hoặc bạn có thể cài trực tiếp `sdl2-compat-devel`).
-> - Nếu bạn đã kích hoạt kho **RPM Fusion**, có thể dùng `ffmpeg-devel` thay cho `ffmpeg-free-devel`.
-> - Bạn có thể cài Rust qua `sudo dnf install -y rust cargo` (nếu phiên bản Rust trong kho >= 1.85), hoặc cài bản mới nhất bằng `rustup`:
->   ```bash
->   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
->   source "$HOME/.cargo/env"
->   ```
+*(Nếu hệ thống đã bật **RPM Fusion**, có thể thay `ffmpeg-free-devel` bằng `ffmpeg-devel`; trên Fedora mới, `SDL2-devel` có thể được cung cấp qua `sdl2-compat-devel`.)*
 
-### 2. Trên Ubuntu / Debian (22.04 / 24.04+)
-
-Cài đặt `adb`, trình biên dịch và các thư viện dev (`SDL2`, `FFmpeg`):
+**Trên Ubuntu / Debian (22.04 / 24.04+):**
 
 ```bash
-sudo apt update
-sudo apt install -y \
+sudo apt-get update
+sudo apt-get install -y \
+  git \
+  curl \
   adb \
   build-essential \
   clang \
@@ -65,26 +79,25 @@ sudo apt install -y \
   libavcodec-dev \
   libavformat-dev \
   libavutil-dev \
-  libswscale-dev \
-  curl
+  libswscale-dev
 ```
 
-Cài đặt Rust toolchain (bản mới nhất hỗ trợ Edition 2024) thông qua `rustup`:
+Cài đặt **Rust** (nếu chưa có hoặc phiên bản thấp hơn `1.85`):
 
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 source "$HOME/.cargo/env"
 ```
 
-### 3. Biên dịch ứng dụng
+### 2. Clone và biên dịch
 
 ```bash
-git clone <URL-repo-của-bạn> droidcast-rs
-cd droidcast-rs
+git clone https://github.com/thanhdat13712-web/droidcast.git
+cd droidcast
 cargo build --release
 ```
 
-File thực thi sau khi biên dịch sẽ nằm tại `./target/release/droidcast-rs`.
+File thực thi sẽ nằm tại `./target/release/droidcast-rs`.
 
 ---
 
@@ -103,22 +116,19 @@ File thực thi sau khi biên dịch sẽ nằm tại `./target/release/droidcas
 
 ### 2. Chạy ứng dụng
 
-Chạy từ **thư mục gốc của dự án** (để ứng dụng nạp đúng `assets/scrcpy-server` và `profiles/free_fire.toml`):
+- Nếu cài đặt bằng `install.sh`, chạy từ bất kỳ thư mục nào bằng:
+  ```bash
+  droidcast
+  ```
+- Nếu tự biên dịch thủ công, chạy từ **thư mục gốc của repo** (để ứng dụng nạp đúng `assets/scrcpy-server` và `profiles/free_fire.toml`):
+  ```bash
+  ./target/release/droidcast-rs
+  ```
+
+Ví dụ tùy chỉnh cấu hình, độ phân giải, bitrate và bật log chi tiết:
 
 ```bash
-./target/release/droidcast-rs
-```
-
-Hoặc tùy chỉnh độ phân giải, bitrate và profile:
-
-```bash
-./target/release/droidcast-rs --config profiles/free_fire.toml --max-size 1920 --bitrate-mbps 16
-```
-
-Khi cần kiểm tra log chi tiết, chạy kèm biến môi trường `RUST_LOG`:
-
-```bash
-RUST_LOG=debug ./target/release/droidcast-rs
+RUST_LOG=debug droidcast --config profiles/free_fire.toml --max-size 1920 --bitrate-mbps 16
 ```
 
 ### 3. Danh sách cờ dòng lệnh (CLI Flags)
@@ -149,17 +159,17 @@ RUST_LOG=debug ./target/release/droidcast-rs
 
 1. Nhấn **`F3`** để vào chế độ `EDIT HUD` (cửa sổ sẽ hiển thị lớp phủ các nút và vòng điều khiển).
 2. **Di chuyển nút:** Nhấn giữ **chuột trái** lên bất kỳ nút phím, nút bắn (`LMB`), nút ngắm (`RMB`), vòng `WASD` hoặc khung `LOOK` rồi kéo tới vị trí mong muốn trên HUD game.
-3. **Thêm hoặc dời nhanh nút phím:** Nhấp **chuột phải** vào vị trí trống muốn gán -> nhấn phím tương ứng trên bàn phím:
+3. **Thêm hoặc dời nhanh nút phím:** Nhấp **chuột phải** vào vị trí muốn gán -> nhấn phím tương ứng trên bàn phím:
    - Nếu phím chưa có, hệ thống sẽ tạo nút mới tại vị trí đó.
    - Nếu phím đã tồn tại, nút sẽ tự động di chuyển tới vị trí mới (không tạo trùng).
    - Nhấn `Esc` để hủy thao tác chọn vị trí. Các phím hệ thống/di chuyển (`W`, `A`, `S`, `D`, `F1`, `F2`, `F3`, `F5`) được giữ riêng và không gán đè được.
 4. **Xóa nút phím:** Nhấp chuột trái chọn nút phím cần bỏ, sau đó nhấn **`Delete`** hoặc **`Backspace`**.
 5. **Chỉnh kích thước vùng `WASD` / `LOOK`:** Chọn hoặc đưa con trỏ chuột lên vòng `WASD` hoặc khung `LOOK`, rồi lăn **con lăn chuột** để phóng to/thu nhỏ (`±5%` mỗi nấc).
-6. **Lưu cấu hình:** Nhấn **`Ctrl+S`** để lưu xuống file TOML (sẽ hiện thông báo `SAVED PROFILE`), rồi nhấn **`F3`** hoặc **`Esc`** để thoát chế độ chỉnh sửa.
+6. **Lưu cấu hình:** Nhấn **`Ctrl+S`** để lưu xuống file TOML (hiện thông báo `SAVED PROFILE`), rồi nhấn **`F3`** hoặc **`Esc`** để thoát chế độ chỉnh sửa.
 
 ### 6. Tinh chỉnh kéo tâm & chống rung trong `profiles/free_fire.toml`
 
-Mở file [profiles/free_fire.toml](profiles/free_fire.toml) để tinh chỉnh độ nhạy chuột và bộ lọc kéo tâm:
+Mở file cấu hình ([profiles/free_fire.toml](profiles/free_fire.toml) trong thư mục repo, hoặc `~/.local/share/droidcast/profiles/free_fire.toml` nếu cài qua `install.sh`) để tinh chỉnh độ nhạy chuột và bộ lọc kéo tâm:
 
 ```toml
 [mouse_look]
@@ -176,7 +186,7 @@ fire_smoothing = 0.35
 ```
 
 - **`fire_drag`:** `true` cho phép vừa giữ chuột trái bắn vừa kéo tâm (hoặc vuốt đặt bom keo); đặt `false` nếu muốn giữ nguyên hành vi chạm tĩnh vào nút bắn.
-- **`fire_sensitivity_x` / `fire_sensitivity_y`:** Độ nhạy riêng khi đang giữ `LMB`. Giá trị `0.875` (bằng ~70% `sensitivity_x`) giúp hạn chế rung ngang khi bạn kéo thẳng lên để bắt tâm vào đầu (drag-headshot), trong khi `fire_sensitivity_y = 1.45` giữ nguyên lực kéo dọc. Nếu xóa hoặc comment 2 dòng này, ứng dụng sẽ tự dùng lại `sensitivity_x/y` của `[mouse_look]`.
+- **`fire_sensitivity_x` / `fire_sensitivity_y`:** Độ nhạy riêng khi đang giữ `LMB`. Giá trị `0.875` (bằng ~70% `sensitivity_x`) giúp hạn chế rung ngang khi kéo thẳng lên để bắt tâm vào đầu (drag-headshot), trong khi `fire_sensitivity_y = 1.45` giữ nguyên lực kéo dọc. Nếu xóa hoặc comment 2 dòng này, ứng dụng sẽ tự dùng lại `sensitivity_x/y` của `[mouse_look]`.
 - **`fire_smoothing`:** Hệ số lọc chống rung EMA trong khoảng `[0.0, 0.85]`:
   - `0.0`: Tắt bộ lọc (dữ liệu chuột thô).
   - `0.35` (mặc định): Khử rung tay nhẹ mà vẫn giữ phản hồi kéo tâm tức thì.
@@ -199,15 +209,15 @@ Sau khi sửa file TOML, lưu lại và nhấn **`F5`** trực tiếp trong cử
 ### 2. Xé hình, đen màn hình hoặc lỗi bộ mã hóa MediaCodec
 - Nếu gặp hiện tượng khựng/xé hình trên Wayland, thử bật VSync:
   ```bash
-  ./target/release/droidcast-rs --vsync
+  droidcast --vsync
   ```
 - Một số dòng máy Android không tương thích với `video_codec_options` low-latency; hãy chạy kèm `--no-codec-opts`:
   ```bash
-  ./target/release/droidcast-rs --no-codec-opts
+  droidcast --no-codec-opts
   ```
 - Nếu gặp sự cố hiển thị cửa sổ Wayland, thử ép SDL2 chạy qua XWayland/X11:
   ```bash
-  SDL_VIDEODRIVER=x11 ./target/release/droidcast-rs
+  SDL_VIDEODRIVER=x11 droidcast
   ```
 
 ### 3. Khuyến nghị tắt Mouse Acceleration trên GNOME
@@ -217,6 +227,16 @@ Sau khi sửa file TOML, lưu lại và nhấn **`F5`** trực tiếp trong cử
   ```bash
   gsettings set org.gnome.desktop.peripherals.mouse accel-profile 'flat'
   ```
+
+---
+
+## Gỡ cài đặt (Uninstall)
+
+Nếu bạn đã cài đặt bằng `install.sh`, chạy lệnh sau để gỡ bỏ hoàn toàn:
+
+```bash
+rm -rf ~/.local/share/droidcast ~/.local/bin/droidcast
+```
 
 ---
 
