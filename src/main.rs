@@ -39,6 +39,7 @@ struct CliOptions {
     max_fps: u16,
     vsync: bool,
     no_codec_opts: bool,
+    fullscreen: bool,
     help: bool,
 }
 
@@ -51,6 +52,7 @@ impl Default for CliOptions {
             max_fps: 0,
             vsync: false,
             no_codec_opts: false,
+            fullscreen: true,
             help: false,
         }
     }
@@ -85,6 +87,8 @@ where
             }
             "--vsync" => opts.vsync = true,
             "--no-codec-opts" => opts.no_codec_opts = true,
+            "-w" | "--windowed" => opts.fullscreen = false,
+            "-f" | "--fullscreen" => opts.fullscreen = true,
             "--config" => {
                 let val = iter
                     .next()
@@ -166,6 +170,8 @@ fn print_help() {
          \t--max-size <u16>       Maximum stream dimension in pixels [default: 1920]\n\
          \t--bitrate-mbps <u32>   H.264 video bit rate in Mbps [default: 16]\n\
          \t--max-fps <u16>        Cap scrcpy capture FPS (0 = uncapped) [default: 0]\n\
+         \t-f, --fullscreen       Start in borderless desktop fullscreen [default: true]\n\
+         \t-w, --windowed         Start in a fitted desktop window instead of fullscreen\n\
          \t--vsync                Enable SDL2 Wayland VSync pacing [default: false]\n\
          \t--no-codec-opts        Disable MediaCodec low-latency options\n\
          \t-h, --help             Show this help message\n\
@@ -175,6 +181,7 @@ fn print_help() {
          \tF2                     Toggle translucent HUD keymap overlay\n\
          \tF3                     Toggle Visual HUD Editor (drag, R-click add, Del, wheel resize)\n\
          \tF5                     Hot-reload keymap TOML profile\n\
+         \tF11                    Toggle borderless desktop fullscreen\n\
          \tCtrl+S                 Save keymap profile to TOML (in Edit or Cursor Mode)\n\
          \tEsc                    Exit Shooting Mode or cancel/exit Edit Mode\n\
          \tCtrl+Q                 Quit (in Cursor or Edit Mode)"
@@ -274,6 +281,7 @@ fn main() -> Result<()> {
         bitrate_mbps = cli.bitrate_mbps,
         max_fps = cli.max_fps,
         vsync = cli.vsync,
+        fullscreen = cli.fullscreen,
         profile = %cli.config_path,
         "starting mirror + keymapper pipeline"
     );
@@ -322,6 +330,7 @@ fn main() -> Result<()> {
         codec_meta.width.max(1),
         codec_meta.height.max(1),
         cli.vsync,
+        cli.fullscreen,
     )?;
 
     let loop_result = run_sdl_loop(
@@ -527,6 +536,28 @@ fn run_sdl_loop(
                                     renderer.redraw_current(&app_cfg, &overlay_status, &hud_editor)?;
                             }
                         }
+                    } else if sc == Scancode::F11 {
+                        if input.shooting_mode() {
+                            let (sw, sh) = input.screen_size();
+                            let rel = input.exit_shooting_mode();
+                            send_touch_events(control_handle, sw, sh, rel);
+                            sdl.sdl_context.mouse().set_relative_mouse_mode(false);
+                            renderer.set_title(&format_window_title(
+                                false,
+                                overlay_status.enabled,
+                                hud_editor.active,
+                            ));
+                        }
+                        match renderer.toggle_fullscreen() {
+                            Ok(is_fs) => {
+                                sdl.video.text_input().stop();
+                                let _ = renderer.redraw_current(&app_cfg, &overlay_status, &hud_editor)?;
+                                info!(fullscreen = is_fs, "toggled fullscreen mode");
+                            }
+                            Err(err) => {
+                                warn!(%err, "failed to toggle fullscreen mode");
+                            }
+                        }
                     } else if ctrl_held && sc == Scancode::S && (hud_editor.active || !input.shooting_mode()) {
                         match app_cfg.save_to_path(Path::new(config_path)) {
                             Ok(()) => {
@@ -630,7 +661,7 @@ fn run_sdl_loop(
                             control_handle,
                         );
                         if !hud_editor.active
-                            && !matches!(sc, Scancode::F2 | Scancode::F3 | Scancode::F5)
+                            && !matches!(sc, Scancode::F2 | Scancode::F3 | Scancode::F5 | Scancode::F11)
                         {
                             let (sw, sh) = input.screen_size();
                             let ev = input.on_key_up(sc);
@@ -914,6 +945,27 @@ mod tests {
 
         assert!(parse_cli_args(["droidcast-rs", "--bogus"]).is_err());
         assert!(parse_cli_args(["droidcast-rs", "--config="]).is_err());
+    }
+
+    #[test]
+    fn cli_parses_fullscreen_default_and_windowed_overrides() {
+        let def = parse_cli_args(["droidcast-rs"]).unwrap();
+        assert!(def.fullscreen);
+
+        let windowed_long = parse_cli_args(["droidcast-rs", "--windowed"]).unwrap();
+        assert!(!windowed_long.fullscreen);
+
+        let windowed_short = parse_cli_args(["droidcast-rs", "-w"]).unwrap();
+        assert!(!windowed_short.fullscreen);
+
+        let fs_long = parse_cli_args(["droidcast-rs", "-w", "--fullscreen"]).unwrap();
+        assert!(fs_long.fullscreen);
+
+        let fs_short = parse_cli_args(["droidcast-rs", "--windowed", "-f"]).unwrap();
+        assert!(fs_short.fullscreen);
+
+        let last_wins = parse_cli_args(["droidcast-rs", "-f", "-w"]).unwrap();
+        assert!(!last_wins.fullscreen);
     }
 
     #[test]

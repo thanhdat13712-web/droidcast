@@ -246,6 +246,7 @@ fn is_reserved_scancode(sc: Scancode) -> bool {
             | Scancode::F2
             | Scancode::F3
             | Scancode::F5
+            | Scancode::F11
             | Scancode::W
             | Scancode::A
             | Scancode::S

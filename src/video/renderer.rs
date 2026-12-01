@@ -4,7 +4,7 @@ use anyhow::{Context, Result, anyhow};
 use sdl2::pixels::{Color, PixelFormatEnum};
 use sdl2::rect::Rect;
 use sdl2::render::{Texture, TextureCreator, WindowCanvas};
-use sdl2::video::WindowContext;
+use sdl2::video::{FullscreenType, WindowContext};
 use tracing::{info, warn};
 
 use crate::config::AppConfig;
@@ -39,6 +39,7 @@ pub fn create_window(
     init_width: u32,
     init_height: u32,
     vsync: bool,
+    fullscreen: bool,
 ) -> Result<SdlWindow> {
     sdl2::hint::set("SDL_RENDER_SCALE_QUALITY", "1");
     sdl2::hint::set("SDL_VIDEO_WAYLAND_ALLOW_LIBDECOR", "1");
@@ -59,11 +60,12 @@ pub fn create_window(
 
     let (win_w, win_h) = compute_fit_window_size(init_width, init_height, max_bounds.0, max_bounds.1);
 
-    let window = video
-        .window(title, win_w, win_h)
-        .position_centered()
-        .resizable()
-        .allow_highdpi()
+    let mut window_builder = video.window(title, win_w, win_h);
+    window_builder.position_centered().resizable().allow_highdpi();
+    if fullscreen {
+        window_builder.fullscreen_desktop();
+    }
+    let window = window_builder
         .build()
         .context("failed to build SDL2 window")?;
 
@@ -94,6 +96,7 @@ pub fn create_window(
         drawable_w = drawable_size.0,
         drawable_h = drawable_size.1,
         vsync,
+        fullscreen,
         driver = %video.current_video_driver(),
         "SDL2 window initialized"
     );
@@ -137,6 +140,37 @@ impl<'r> Renderer<'r> {
         if let Err(err) = self.canvas.window_mut().set_title(title) {
             warn!(%err, "failed to update SDL2 window title");
         }
+    }
+
+    /// Toggles between borderless desktop fullscreen and windowed mode, returning `true` if now fullscreen.
+    pub fn toggle_fullscreen(&mut self) -> Result<bool> {
+        let currently_fs = self.canvas.window().fullscreen_state() != FullscreenType::Off;
+        let next_mode = if currently_fs {
+            FullscreenType::Off
+        } else {
+            FullscreenType::Desktop
+        };
+        self.canvas
+            .window_mut()
+            .set_fullscreen(next_mode)
+            .map_err(|e| anyhow!("failed to toggle SDL2 fullscreen: {e}"))?;
+        let now_fs = !currently_fs;
+        if !now_fs {
+            let known_size = self
+                .video_size
+                .or_else(|| self.texture.as_ref().map(|(_, w, h)| (*w, *h)));
+            if let Some((vw, vh)) = known_size
+                && vw > 0
+                && vh > 0
+            {
+                let (win_w, win_h) =
+                    compute_fit_window_size(vw, vh, self.max_bounds.0, self.max_bounds.1);
+                if let Err(err) = self.canvas.window_mut().set_size(win_w, win_h) {
+                    warn!(%err, win_w, win_h, "failed to resize SDL2 window on exit fullscreen");
+                }
+            }
+        }
+        Ok(now_fs)
     }
 
     /// Maps logical window mouse coordinates `(win_x, win_y)` into Android video pixel coordinates.
@@ -190,8 +224,10 @@ impl<'r> Renderer<'r> {
                 self.max_bounds.0,
                 self.max_bounds.1,
             );
-            if let Err(err) = self.canvas.window_mut().set_size(win_w, win_h) {
-                warn!(%err, win_w, win_h, "failed to resize SDL2 window on video dimension change");
+            if self.canvas.window().fullscreen_state() == FullscreenType::Off {
+                if let Err(err) = self.canvas.window_mut().set_size(win_w, win_h) {
+                    warn!(%err, win_w, win_h, "failed to resize SDL2 window on video dimension change");
+                }
             }
             let tex = self
                 .texture_creator
